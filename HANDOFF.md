@@ -63,7 +63,7 @@ claude.ai에서는 이 `HANDOFF.md` 파일도 함께 첨부하거나, 저장소�
   - 상대 대답(`src/travelpanel.ts`): 대답 / 가게 / 길 / 숫자·가격(숫자 입력 + 円·分·人 등). 카드 "⤢ 크게"(`src/bigcard.ts`): 화면 가득, 뒤집기.
   - 저장 칸이 따로입니다: 치료는 `clinic-…`, 여행은 `travel-…`(`storeKey`). Gemini 키·목소리 설정은 같이 씀.
 - `travel/index.html` 은 `index.html` 에서 만듭니다: **`index.html` 을 바꾸면 `node scripts/make-travel-page.mjs .` 를 실행**하세요(문구만 바꿔 복사).
-- 앱 정보: `travel/manifest.webmanifest`(아이콘은 치료 통역과 같음).
+- 앱 정보: `travel/manifest.webmanifest`. 아이콘은 `travel/icons/`(남색 + 비행기 배지, 빌드 때 치료 통역 아이콘 대신 들어감). 치료 통역 아이콘은 `public/icons/`(초록 + 십자 배지). 둘 다 같은 마이크 모양.
 - **빌드·배포**: `npm run build:travel` → `dist-travel/`(`scripts/build-travel-site.mjs`, `APP=travel`). 배포는 별도 저장소 `Mattkim91/jp-travel-interpreter` 의 워크플로가 이 저장소 main 을 받아 테스트 후 빌드합니다. 그 저장소에 푸시하면 바로, 아니면 매일 새벽 3시(한국)에 자동으로 다시 배포됩니다. **여행 통역을 바꿔 배포할 때**: 이 저장소 커밋·푸시 → `travel-vX.Y` 태그 푸시 → `jp-travel-interpreter` 에 빈 커밋 푸시 → 실제 사이트에서 버전 확인.
 
 ## 2. 링크와 배포 방식

@@ -104,6 +104,10 @@ describe("two home-screen apps", () => {
     assert.ok(new URL(clinic.start_url, clinicSite).href.startsWith(clinicScope));
     assert.ok(new URL(travel.start_url, travelSite).href.startsWith(travelScope));
     for (const icon of travel.icons) assert.match(icon.src, /^\.\/icons\//);
+    // Each app has its own icon, with the same file names so the pages need no change.
+    for (const name of ["icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"]) {
+      assert.notDeepEqual(readFileSync(`travel/icons/${name}`), readFileSync(`public/icons/${name}`), name);
+    }
     // The travel page sits at the root of its site and links the manifest next to it.
     assert.match(readFileSync("travel/index.html", "utf8"), /href="%BASE_URL%manifest\.webmanifest"/);
   });
