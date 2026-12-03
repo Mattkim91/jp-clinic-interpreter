@@ -63,7 +63,7 @@ claude.ai에서는 이 `HANDOFF.md` 파일도 함께 첨부하거나, 저장소�
   - 상대 대답(`src/travelpanel.ts`): 대답 / 가게 / 길 / 숫자·가격(숫자 입력 + 円·分·人 등). 카드 "⤢ 크게"(`src/bigcard.ts`): 화면 가득, 뒤집기.
   - 저장 칸이 따로입니다: 치료는 `clinic-…`, 여행은 `travel-…`(`storeKey`). Gemini 키·목소리 설정은 같이 씀.
 - `travel/index.html` 은 `index.html` 에서 만듭니다: **`index.html` 을 바꾸면 `node scripts/make-travel-page.mjs .` 를 실행**하세요(문구만 바꿔 복사).
-- 앱 정보: `public/travel/manifest.webmanifest`(아이콘은 치료 통역과 같음). 빌드는 `vite.config.ts` 의 `rollupOptions.input` 에 두 페이지가 들어 있음.
+- 앱 정보: `public/travel/manifest.webmanifest`(아이콘은 치료 통역과 같음). 치료 통역 앱의 `scope`·`start_url` 은 `./index.html` 입니다: `./` 로 되돌리면 안드로이드에서 travel/ 이 치료 통역 앱 안으로 열려 버립니다(v3.8). 빌드는 `vite.config.ts` 의 `rollupOptions.input` 에 두 페이지가 들어 있음.
 
 ## 2. 링크와 배포 방식
 

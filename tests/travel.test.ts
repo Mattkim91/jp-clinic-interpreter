@@ -89,3 +89,17 @@ describe("여행 통역", () => {
     }
   });
 });
+
+describe("two home-screen apps", () => {
+  it("do not swallow each other (the 치료 통역 app must not include travel/)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const base = "https://example.com/app/";
+    const clinic = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
+    const travel = JSON.parse(readFileSync("public/travel/manifest.webmanifest", "utf8"));
+    const clinicScope = new URL(clinic.scope, base).href;
+    const travelScope = new URL(travel.scope, base + "travel/").href;
+    assert.ok(!travelScope.startsWith(clinicScope), clinicScope);
+    assert.ok(new URL(clinic.start_url, base).href.startsWith(clinicScope));
+    assert.notEqual(new URL(clinic.id, base).href, new URL(travel.id, base + "travel/").href);
+  });
+});
