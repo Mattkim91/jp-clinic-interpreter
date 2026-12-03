@@ -91,15 +91,20 @@ describe("여행 통역", () => {
 });
 
 describe("two home-screen apps", () => {
-  it("do not swallow each other (the 치료 통역 app must not include travel/)", async () => {
+  // Android opens a link inside an installed app whose address it falls under, so the two live at separate addresses.
+  it("live at separate addresses that do not contain each other", async () => {
     const { readFileSync } = await import("node:fs");
-    const base = "https://example.com/app/";
+    const clinicSite = "https://mattkim91.github.io/jp-clinic-interpreter/";
+    const travelSite = "https://mattkim91.github.io/jp-travel-interpreter/";
     const clinic = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"));
-    const travel = JSON.parse(readFileSync("public/travel/manifest.webmanifest", "utf8"));
-    const clinicScope = new URL(clinic.scope, base).href;
-    const travelScope = new URL(travel.scope, base + "travel/").href;
-    assert.ok(!travelScope.startsWith(clinicScope), clinicScope);
-    assert.ok(new URL(clinic.start_url, base).href.startsWith(clinicScope));
-    assert.notEqual(new URL(clinic.id, base).href, new URL(travel.id, base + "travel/").href);
+    const travel = JSON.parse(readFileSync("travel/manifest.webmanifest", "utf8"));
+    const clinicScope = new URL(clinic.scope, clinicSite).href;
+    const travelScope = new URL(travel.scope, travelSite).href;
+    assert.ok(!travelScope.startsWith(clinicSite) && !clinicScope.startsWith(travelScope), `${clinicScope} / ${travelScope}`);
+    assert.ok(new URL(clinic.start_url, clinicSite).href.startsWith(clinicScope));
+    assert.ok(new URL(travel.start_url, travelSite).href.startsWith(travelScope));
+    for (const icon of travel.icons) assert.match(icon.src, /^\.\/icons\//);
+    // The travel page sits at the root of its site and links the manifest next to it.
+    assert.match(readFileSync("travel/index.html", "utf8"), /href="%BASE_URL%manifest\.webmanifest"/);
   });
 });

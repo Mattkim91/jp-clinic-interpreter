@@ -68,6 +68,7 @@ function zlibJsThis(): Plugin {
 // Local dev stays relative. GitHub Pages sets VITE_BASE=/jp-clinic-interpreter/
 // so scripts, the dictionary, and the service worker resolve under that subpath.
 const base = process.env.VITE_BASE || "./";
+const travelSite = process.env.APP === "travel";
 
 export default defineConfig({
   base,
@@ -98,7 +99,9 @@ export default defineConfig({
   preview: { host: "0.0.0.0", port: 41723, strictPort: true },
   build: {
     target: "es2020",
-    // 치료 통역 at the root, 여행 통역 at travel/: one build, one site.
-    rollupOptions: { input: { main: path.join(root, "index.html"), travel: path.join(root, "travel/index.html") } },
+    // Two separate sites from one code: 치료 통역 (npm run build → dist/) and 여행 통역
+    // (npm run build:travel → dist-travel/). Separate addresses, so the two home-screen apps never mix.
+    outDir: travelSite ? "dist-travel" : "dist",
+    rollupOptions: { input: travelSite ? { travel: path.join(root, "travel/index.html") } : { main: path.join(root, "index.html") } },
   },
 });
