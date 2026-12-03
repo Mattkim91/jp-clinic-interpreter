@@ -1,7 +1,8 @@
 /** Notices a newer version on the site: a home-screen app can stay open for days without loading the page again. */
+import { storeKey } from "./profile";
 
 const CHECK_EVERY_MS = 60000;
-const TRIED_KEY = "clinic-updated-to";
+const TRIED_KEY = storeKey("updated-to");
 
 /** [3, 10] for "v3.10". */
 function parts(version: string): number[] {

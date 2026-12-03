@@ -1,3 +1,5 @@
+import { isTravel, storeKey } from "./profile";
+
 /** Patient languages the app can interpret into (the therapist always speaks Korean). */
 export type PatientLang = "ja" | "en" | "ar";
 
@@ -52,7 +54,17 @@ export const LANGS: Record<PatientLang, LangInfo> = {
 
 export const LANG_ORDER: PatientLang[] = ["ja", "en", "ar"];
 
-const LANG_KEY = "clinic-lang";
+// 여행 통역 (일본판) always speaks with Japanese people.
+if (isTravel()) {
+  Object.assign(LANGS.ja, {
+    patientButton: "日本語で話す",
+    listening: "聞いています",
+    invite: "日本語で話すときは「日本語で話す」ボタンを押してください",
+    sample: "こんにちは。これをください。",
+  });
+}
+
+const LANG_KEY = storeKey("lang");
 
 export function isPatientLang(value: unknown): value is PatientLang {
   return value === "ja" || value === "en" || value === "ar";
@@ -60,6 +72,7 @@ export function isPatientLang(value: unknown): value is PatientLang {
 
 /** Saved patient language; Japanese unless the therapist picked another. */
 export function loadPatientLang(): PatientLang {
+  if (isTravel()) return "ja";
   try {
     const saved = localStorage.getItem(LANG_KEY);
     return isPatientLang(saved) ? saved : "ja";

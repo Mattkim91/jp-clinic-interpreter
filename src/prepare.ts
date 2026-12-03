@@ -1,4 +1,6 @@
 import { asksCondition, isQuestion } from "./polite";
+import { isTravel } from "./profile";
+import { TRAVEL_GROUPS, TRAVEL_PRESETS } from "./travelphrases";
 
 /**
  * Clinic phrases where a literal translation is unsafe.
@@ -9,9 +11,9 @@ import { asksCondition, isQuestion } from "./polite";
 
 export type Preset = { group: string; ko: string; ja: string };
 
-export const PRESET_GROUPS: string[] = ["인사·상태", "자세 바꾸기", "팔·손", "다리·걷기", "계단·안전", "호흡·운동", "칭찬·마무리"];
+const CLINIC_GROUPS: string[] = ["인사·상태", "자세 바꾸기", "팔·손", "다리·걷기", "계단·안전", "호흡·운동", "칭찬·마무리"];
 
-export const PRESETS: Preset[] = [
+const CLINIC_PRESETS: Preset[] = [
   { group: "인사·상태", ko: "안녕하세요?", ja: "こんにちは。" },
   { group: "인사·상태", ko: "식사는 하셨나요?", ja: "お食事はされましたか？" },
   { group: "인사·상태", ko: "컨디션은 괜찮으세요?", ja: "体調はいかがですか？" },
@@ -91,6 +93,10 @@ export const PRESETS: Preset[] = [
   { group: "칭찬·마무리", ko: "오늘은 여기까지입니다", ja: "今日はここまでです" },
   { group: "칭찬·마무리", ko: "수고하셨습니다", ja: "お疲れさまでした" },
 ];
+
+/** 여행 통역 has its own lines; the rehabilitation ones below would be wrong there. */
+export const PRESET_GROUPS: string[] = isTravel() ? TRAVEL_GROUPS : CLINIC_GROUPS;
+export const PRESETS: Preset[] = isTravel() ? TRAVEL_PRESETS : CLINIC_PRESETS;
 
 const EXACT = new Map<string, string>();
 /** Same spellings as EXACT, pointing at the preset's Korean line (used for other languages). */
@@ -203,8 +209,10 @@ function eulReul(noun: string): "을" | "를" {
 
 /** Korean sent to the translator, with homonyms nudged toward the rehab sense. */
 export function rewriteQuery(korean: string): string {
-  const spelled = clarify(normalize(korean));
+  // Travel: only what is true everywhere (열까지 = 10까지, questions); 들다/배/숨 are not rehabilitation words there.
+  const spelled = isTravel() ? digits(normalize(korean)).replace(/(\d+)번만\s*더/g, "$1번 더") : clarify(normalize(korean));
   const text = asksCondition(spelled) || isQuestion(spelled) ? `${spelled.replace(/[\s.!?~]+$/, "")}?` : spelled;
+  if (isTravel()) return text;
   const lift = new RegExp(`(${BODY})(을|를)?\\s*((?:(?:살짝|조금|천천히|높이|더|좀|최대한|같이|번갈아)\\s*)*)들어\\s*(?:보세요|주세요|주십시오|보시오)`);
   const found = text.match(lift);
   if (found && !/들어\s*올리/.test(text)) {
@@ -300,7 +308,7 @@ export function prepare(input: string): Prepared {
   const compact = original.replace(/ /g, "");
   const exact = EXACT.get(original) ?? EXACT.get(compact) ?? EXACT.get(stripPunct(original));
   if (exact) return { original, query: original, overrideJa: exact };
-  for (const pattern of isNegated(original) ? NEGATIVE_PATTERNS : PATTERNS) {
+  for (const pattern of isTravel() ? [] : isNegated(original) ? NEGATIVE_PATTERNS : PATTERNS) {
     if (pattern.re.test(original) || pattern.re.test(compact)) {
       return { original, query: original, overrideJa: pattern.ja, meaning: pattern.key };
     }

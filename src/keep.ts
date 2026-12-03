@@ -1,6 +1,8 @@
 /** "오늘 카드 남기기": today's cards survive a reload on this phone. Off unless the therapist turns it on. */
-const ON_KEY = "clinic-keep";
-const CARDS_KEY = "clinic-cards";
+import { storeKey } from "./profile";
+
+const ON_KEY = storeKey("keep");
+const CARDS_KEY = storeKey("cards");
 const MAX_CARDS = 200;
 
 export function dayOf(time: number): string {

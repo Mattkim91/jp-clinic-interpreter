@@ -56,7 +56,13 @@ export function isQuestion(ko: string): boolean {
   const s = ko.trim();
   if (/(볼까요|실까요|할까요|시겠어요|실래요|시겠습니까)[\s.!?？~]*$/.test(s)) return false;
   if (/[?？]\s*$/.test(s)) return true;
+  if (asksWhat(s)) return true;
   return asksCondition(s) || /(까요|나요|[습십입합됩납]니까|[인은는던한신]가요|는지요)[\s.!~]*$/.test(s);
+}
+
+/** "화장실 어디예요", "얼마예요": a question word with a 요 ending asks, unless it is a request (어디 아프면 말해 주세요). */
+function asksWhat(ko: string): boolean {
+  return /(어디|언제|얼마|몇|무엇|뭐|누가|누구|어느|어떻게|어떤|왜)/.test(ko) && /요[\s.!~]*$/.test(ko) && !/(주세요|주십시오|보세요)[\s.!~]*$/.test(ko);
 }
 
 /** "아프세요" and the like: asks about the patient. Speech recognition leaves the question mark out. */

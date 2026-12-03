@@ -16,10 +16,18 @@ self.addEventListener("activate", (event) => {
 
 /** Drop the scripts and styles of earlier versions: keep only what this page names. */
 async function tidy(page) {
-  const html = await page.text();
-  const named = new Set([...html.matchAll(/assets\/[^"'\s)]+/g)].map((match) => match[0].split("/").pop()));
-  if (!named.size) return;
   const cache = await caches.open(CACHE);
+  // Both apps (치료 통역 and travel/) are kept: what any stored page names stays.
+  const pages = [await page.text()];
+  for (const request of await cache.keys()) {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
+      const stored = await cache.match(request);
+      if (stored) pages.push(await stored.text());
+    }
+  }
+  const named = new Set(pages.flatMap((html) => [...html.matchAll(/assets\/[^"'\s)]+/g)].map((match) => match[0].split("/").pop())));
+  if (!named.size) return;
   for (const request of await cache.keys()) {
     const parts = new URL(request.url).pathname.split("/");
     if (parts[parts.length - 2] === "assets" && !named.has(parts[parts.length - 1])) await cache.delete(request);

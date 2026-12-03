@@ -1,5 +1,6 @@
 /** Which lines the "자주 쓰는 말" panel shows on this phone: own lines, hidden presets and favourites. */
 import { PRESET_GROUPS, PRESETS, stripPunct } from "./prepare";
+import { storeKey } from "./profile";
 
 export type Phrases = {
   /** Lines the therapist added, newest first. */
@@ -10,7 +11,7 @@ export type Phrases = {
   favs: string[];
 };
 
-const KEY = "clinic-phrases";
+const KEY = storeKey("phrases");
 export const MAX_LENGTH = 60;
 const MAX_CUSTOM = 100;
 

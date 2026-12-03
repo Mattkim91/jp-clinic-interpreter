@@ -95,7 +95,8 @@ describe("polite Japanese is not broken", () => {
   });
 
   it("knows questions without a question mark", () => {
-    for (const ko of ["약은 드셨어요", "어제 잠은 잘 주무셨어요", "힘이 안 들어가세요", "통증이 있으신가요", "걸을 수 있습니까"]) assert.equal(isQuestion(ko), true, ko);
+    for (const ko of ["약은 드셨어요", "어제 잠은 잘 주무셨어요", "힘이 안 들어가세요", "통증이 있으신가요", "걸을 수 있습니까", "화장실 어디예요", "이거 얼마예요", "몇 시에 끝나요"]) assert.equal(isQuestion(ko), true, ko);
+    for (const ko of ["어디 아프면 말씀해 주세요", "몇 번 더 해 보세요"]) assert.equal(isQuestion(ko), false, ko);
     for (const ko of ["잘하셨어요", "수고하셨습니다", "가만히 있으세요", "안으로 들어오세요", "일어나 볼까요", "앉아 보시겠어요?"]) assert.equal(isQuestion(ko), false, ko);
     assert.equal(politify("薬は食べました", "약은 드셨어요"), "薬は食べました？");
     assert.equal(politify("痛いですか", "아프세요"), "痛いですか");

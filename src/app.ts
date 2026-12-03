@@ -5,6 +5,9 @@ import { romajiToHangul } from "./hangul";
 import { LANG_ORDER, LANGS, isPatientLang, loadPatientLang, savePatientLang, type PatientLang } from "./lang";
 import { addPhrase, isCustom, loadPhrases, phraseGroups, removePhrase, resetPhrases, savePhrases, toggleFavorite, visiblePhrases } from "./myphrases";
 import { setupAnswers } from "./answerpanel";
+import { setupBigCard } from "./bigcard";
+import { isTravel, storeKey, words } from "./profile";
+import { setupTravelAnswers } from "./travelpanel";
 import { forgetCards, keepsCards, recallCards, setKeepsCards, storeCards } from "./keep";
 import { checkPatient, checkTranslation, mustHold, type Problem } from "./meaning";
 import { fixedPhrase } from "./phrases";
@@ -58,10 +61,13 @@ let wakeMode: WakeMode | "off" = "off";
 let tokenizer: Tokenizer | null = null;
 let dictError = "";
 let clearArmed = false;
-let autoSpeak = localStorage.getItem("clinic-autospeak") === "1";
+const W = words();
+let autoSpeak = localStorage.getItem(storeKey("autospeak")) === "1";
+/** 여행 통역: show a card as large as the screen allows. */
+let showBig: (text: string, reading: string) => void = () => {};
 /** "auto": open microphone, Gemini tells the languages apart and everything is read aloud. */
 type Mode = "one" | "two" | "auto";
-const MODE_KEY = "clinic-mode";
+const MODE_KEY = storeKey("mode");
 function loadMode(): Mode {
   try {
     const saved = localStorage.getItem(MODE_KEY);
@@ -657,7 +663,7 @@ function scrollLog(): void {
 }
 
 function langName(lang: SpeechLang): string {
-  return lang === "ko" ? "한국어" : `환자 ${LANGS[lang].name}`;
+  return lang === "ko" ? "한국어" : `${W.other} ${LANGS[lang].name}`;
 }
 
 function statusText(): string {
@@ -689,8 +695,8 @@ function hintText(): string {
   }
   if (listening === "listening" && mode === "two") {
     return hearLang !== "ko"
-      ? `환자 ${LANGS[hearLang].name}를 듣는 중. 내 차례면 ‘내가 말하기’를 누르세요.`
-      : "한국어를 듣는 중. 환자 차례면 환자 버튼을 누르세요.";
+      ? `${W.other} ${LANGS[hearLang].name}를 듣는 중. 내 차례면 ‘내가 말하기’를 누르세요.`
+      : `한국어를 듣는 중. ${W.other} 차례면 ${W.other} 버튼을 누르세요.`;
   }
   if (listening === "listening") return "문장이 끝나면 바로 번역됩니다. 화면은 켜 둔 상태입니다.";
   if (platform.kind === "ios") return "아이폰은 문장마다 다시 듣습니다. 멈추면 마이크를 다시 누르세요.";
@@ -705,7 +711,7 @@ function installLine(): string {
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (standalone || cards.length > 0) return "";
   if (platform.kind === "ios") return "Safari의 공유 버튼에서 ‘홈 화면에 추가’하면 전체 화면으로 열립니다.";
-  return "브라우저 메뉴에서 홈 화면에 추가하면 치료 중에 전체 화면으로 쓸 수 있습니다.";
+  return `브라우저 메뉴에서 홈 화면에 추가하면 ${W.place} 전체 화면으로 쓸 수 있습니다.`;
 }
 
 function renderChrome(): void {
@@ -728,7 +734,7 @@ function renderChrome(): void {
   const interimLang = document.querySelector<HTMLElement>("#interim-lang");
   if (interimLang) {
     interimLang.hidden = mode !== "two";
-    interimLang.textContent = hearLang === "ko" ? "🇰🇷 나" : `${LANGS[hearLang].flag} 환자`;
+    interimLang.textContent = hearLang === "ko" ? "🇰🇷 나" : `${LANGS[hearLang].flag} ${W.other}`;
   }
 
   const live = listening === "listening";
@@ -758,8 +764,8 @@ function renderChrome(): void {
     const flag = document.querySelector<HTMLElement>("#mic-patient-flag");
     if (flag) flag.textContent = info.flag;
     label.innerHTML = on
-      ? `<bdi>${info.listening}</bdi><small>(환자 듣는 중 · 누르면 멈춤)</small>`
-      : `<bdi>${info.patientButton}</bdi><small>(환자)</small>`;
+      ? `<bdi>${info.listening}</bdi><small>(${W.other} 듣는 중 · 누르면 멈춤)</small>`
+      : `<bdi>${info.patientButton}</bdi><small>(${W.other})</small>`;
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>("#mode [data-mode]")) {
     const on = button.dataset.mode === mode;
@@ -789,10 +795,10 @@ function renderCards(): void {
   if (!cards.length) {
     log.innerHTML =
       mode === "auto"
-        ? `<div class="empty"><p class="empty-title">동시통역</p><p><b>동시통역 시작</b>을 한 번 누르세요. 한국어가 들리면 ${info.name}로, ${info.name}가 들리면 한국어로 바로 읽어 줍니다.</p><p class="empty-note">말소리가 Google Gemini로 전송됩니다. 환자에게 먼저 알려 주세요.${getGeminiKey() ? "" : "<br>Gemini 키가 필요합니다 (설정)."}</p></div>`
+        ? `<div class="empty"><p class="empty-title">동시통역</p><p><b>동시통역 시작</b>을 한 번 누르세요. 한국어가 들리면 ${info.name}로, ${info.name}가 들리면 한국어로 바로 읽어 줍니다.</p><p class="empty-note">말소리가 Google Gemini로 전송됩니다. ${W.speakTo} 먼저 알려 주세요.${getGeminiKey() ? "" : "<br>Gemini 키가 필요합니다 (설정)."}</p></div>`
         : mode === "two"
-        ? `<div class="empty"><p class="empty-title">양방향 통역</p><p>내가 말할 때는 <b>🇰🇷 내가 말하기</b>, 환자가 말할 때는 <b>${info.flag} <bdi>${info.patientButton}</bdi></b> 버튼을 누르세요. 환자 말은 한국어로 크게 보여 줍니다.</p><p class="empty-ja" lang="${patientLang}" dir="${info.dir}">${info.invite}</p><p class="empty-note">${escapeHtml(installLine())}</p></div>`
-        : `<div class="empty"><p class="empty-title">아직 문장이 없습니다</p><p>마이크를 누르고 환자에게 할 말을 한국어로 하세요. 한 문장이 끝나면 ${info.name}가 큰 글씨로 쌓입니다.</p><p class="empty-note">${escapeHtml(installLine())}</p></div>`;
+        ? `<div class="empty"><p class="empty-title">양방향 통역</p><p>내가 말할 때는 <b>🇰🇷 내가 말하기</b>, ${W.other}가 말할 때는 <b>${info.flag} <bdi>${info.patientButton}</bdi></b> 버튼을 누르세요. ${W.other} 말은 한국어로 크게 보여 줍니다.</p><p class="empty-ja" lang="${patientLang}" dir="${info.dir}">${info.invite}</p><p class="empty-note">${escapeHtml(installLine())}</p></div>`
+        : `<div class="empty"><p class="empty-title">아직 문장이 없습니다</p><p>마이크를 누르고 ${W.speakTo} 할 말을 한국어로 하세요. 한 문장이 끝나면 ${info.name}가 큰 글씨로 쌓입니다.${isTravel() ? " <b>⤢ 크게</b>를 누르면 화면 가득 보여 줄 수 있어요." : ""}</p><p class="empty-note">${escapeHtml(installLine())}</p></div>`;
     return;
   }
 
@@ -802,7 +808,7 @@ function renderCards(): void {
       const { name, flag, dir } = LANGS[card.lang];
       const src = `<p class="ja-src" lang="${card.lang}" dir="${dir}">${escapeHtml(card.text)}</p>`;
       if (card.speaker === "patient") {
-        const label = `<p class="who">${flag} 환자</p>`;
+        const label = `<p class="who">${flag} ${W.other}</p>`;
         if (card.status === "loading") {
           return `<article class="card is-patient is-loading${newest}" data-card="${card.id}">${label}<p class="ko-big ja-wait">번역하는 중…</p>${src}</article>`;
         }
@@ -817,8 +823,9 @@ function renderCards(): void {
       if (card.status === "error") {
         return `<article class="card is-error${newest}" data-card="${card.id}"><p class="ja ja-wait">번역되지 않았습니다</p><p class="error-text">${escapeHtml(card.error)}</p><p class="ko">${escapeHtml(card.ko)}</p><button type="button" class="retry" data-retry="${card.id}">다시 번역</button></article>`;
       }
-      return `<article class="card${newest}" data-card="${card.id}">
-        ${speakButton(card.id, name)}
+      const big = isTravel() ? `<button type="button" class="big-open" data-big="${card.id}" aria-label="크게 보기">⤢ 크게</button>` : "";
+      return `<article class="card${newest}${big ? " has-big" : ""}" data-card="${card.id}">
+        ${speakButton(card.id, name)}${big}
         <p class="ja${card.text.length > (card.lang === "ja" ? 20 : 45) ? " is-long" : ""}" lang="${card.lang}" dir="${dir}">${escapeHtml(card.text)}</p>
         <p class="reading">${card.readingWait ? `<span class="reading-wait">발음 준비 중…</span>` : escapeHtml(card.reading)}</p>
         <p class="ko">${escapeHtml(card.ko)}</p>
@@ -870,6 +877,7 @@ function setToast(message: string): void {
 }
 
 export function startApp(): void {
+  document.documentElement.dataset.profile = isTravel() ? "travel" : "clinic";
   primeVoices();
   recall();
   const video = document.querySelector<HTMLVideoElement>("#nosleep");
@@ -929,6 +937,12 @@ export function startApp(): void {
       retry(Number(retryButton.dataset.retry));
       return;
     }
+    const bigButton = target.closest<HTMLElement>("[data-big]");
+    if (bigButton?.dataset.big) {
+      const shown = cards.find((item) => item.id === Number(bigButton.dataset.big));
+      if (shown?.status === "ready") showBig(shown.text, shown.reading);
+      return;
+    }
     const speakButton = target.closest<HTMLElement>("[data-speak]");
     const card = target.closest<HTMLElement>("[data-card]");
     const id = speakButton?.dataset.speak ?? card?.dataset.card;
@@ -956,7 +970,7 @@ export function startApp(): void {
     auto.addEventListener("change", () => {
       autoSpeak = auto.checked;
       if (!autoSpeak) waiting = [];
-      localStorage.setItem("clinic-autospeak", autoSpeak ? "1" : "0");
+      localStorage.setItem(storeKey("autospeak"), autoSpeak ? "1" : "0");
       if (autoSpeak) unlockSpeech();
     });
   }
@@ -1113,11 +1127,19 @@ export function startApp(): void {
   };
   setupSettings(changeLang);
   setupPhraseEditor();
-  setupAnswers({
-    lang: () => patientLang,
-    onOpen: unlockSpeech,
-    onAnswer: ({ text, ko, lang }) => submitPatient(text, lang, { text: ko, reading: "", fixed: true }),
-  });
+  if (isTravel()) {
+    setupTravelAnswers({
+      onOpen: unlockSpeech,
+      onAnswer: ({ ja, ko }) => submitPatient(ja, "ja", { text: ko, reading: "", fixed: true }),
+    });
+    showBig = setupBigCard();
+  } else {
+    setupAnswers({
+      lang: () => patientLang,
+      onOpen: unlockSpeech,
+      onAnswer: ({ text, ko, lang }) => submitPatient(text, lang, { text: ko, reading: "", fixed: true }),
+    });
+  }
   const clear = document.querySelector<HTMLButtonElement>("#clear");
   clear?.addEventListener("click", () => {
     if (!cards.length) return;

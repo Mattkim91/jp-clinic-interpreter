@@ -54,6 +54,17 @@ claude.ai에서는 이 `HANDOFF.md` 파일도 함께 첨부하거나, 저장소�
 - **기기:** 안드로이드 갤럭시(폴드4 등, Chrome/삼성 인터넷)와 아이폰(Safari, 홈 화면에 추가). 홈 화면에 추가하면 앱처럼(PWA) 전체 화면으로 열립니다.
 - 서버나 계정이 없는 **정적 사이트**입니다. 번역은 Gemini(키가 있을 때) 또는 키 없는 Google 번역 주소를 씁니다.
 
+## 1-1. 여행 통역 (같은 저장소, `travel/`)
+
+- 주소: https://mattkim91.github.io/jp-clinic-interpreter/travel/ · 버전은 `travel/index.html` 의 app-version(v1.0부터, 치료 통역과 따로).
+- **코드는 치료 통역과 같고**, 페이지의 `<meta name="app-profile" content="travel">` 로 바뀝니다(`src/profile.ts`).
+  - 환자 → "상대", 일본어만(언어 설정 없음), 여행용 번역 지시(`TRAVEL_KO_JA`/`TRAVEL_JA_KO`), 여행 자주 쓰는 말(`src/travelphrases.ts`).
+  - 재활 전용 처리(들다=들어 올리다, 배=복부, 숨 참다, 계단 고정 번역 등 `PATTERNS`)는 **여행에서 꺼짐**. 숫자 풀어쓰기·질문 표시는 공통.
+  - 상대 대답(`src/travelpanel.ts`): 대답 / 가게 / 길 / 숫자·가격(숫자 입력 + 円·分·人 등). 카드 "⤢ 크게"(`src/bigcard.ts`): 화면 가득, 뒤집기.
+  - 저장 칸이 따로입니다: 치료는 `clinic-…`, 여행은 `travel-…`(`storeKey`). Gemini 키·목소리 설정은 같이 씀.
+- `travel/index.html` 은 `index.html` 에서 만듭니다: **`index.html` 을 바꾸면 `node scripts/make-travel-page.mjs .` 를 실행**하세요(문구만 바꿔 복사).
+- 앱 정보: `public/travel/manifest.webmanifest`(아이콘은 치료 통역과 같음). 빌드는 `vite.config.ts` 의 `rollupOptions.input` 에 두 페이지가 들어 있음.
+
 ## 2. 링크와 배포 방식
 
 | 항목 | 값 |
@@ -88,6 +99,8 @@ claude.ai에서는 이 `HANDOFF.md` 파일도 함께 첨부하거나, 저장소�
 | `answers.ts` | (v3.0) 환자 대답 문구(한·일·영·아랍), 몸 부위 이름(왼쪽/오른쪽), `painWords`. |
 | `bodymap.ts` | (v3.0) 몸 그림. 앞모습은 그림 왼쪽이 환자 오른쪽, 뒷모습은 반대(`sideAt`). |
 | `answerpanel.ts` | (v3.0) 환자 대답 전체 화면. 누르면 바로 환자 카드(`submitPatient`). 아픈 곳만 누르고 닫아도 카드가 됨. |
+| `profile.ts` | (v3.7) 치료/여행 구분, 저장 칸 이름(`storeKey`), 바뀌는 낱말(`words`). |
+| `travelphrases.ts`, `travelpanel.ts`, `bigcard.ts` | (v3.7) 여행 통역 전용. |
 | `meaning.ts` | (v3.2) 번역 확인 `checkTranslation`(한→환자), `checkPatient`(환자→한). 서버 없이 두 문장을 비교. 프리셋·고정 번역에서 경고가 나오지 않는지 테스트가 검사함. 정규식에 lookbehind(`(?<=`)를 쓰지 말 것(구형 아이폰에서 앱이 안 열림). |
 | `update.ts` | (v3.4) 앱이 다시 보일 때(1분에 1번까지) 사이트 버전을 확인. 카드가 없고 쉬는 중이면 자동 새로고침, 아니면 "새 버전" 버튼. 같은 버전으로는 한 번만 자동 새로고침. |
 | `keep.ts` | (v3.2) 오늘 카드 저장. |
@@ -113,7 +126,7 @@ claude.ai에서는 이 `HANDOFF.md` 파일도 함께 첨부하거나, 저장소�
 - `public/sw.js`: 서비스 워커. 발음 사전(`/kuromoji-dict/`)은 캐시 우선, 나머지는 네트워크 우선. 화면(HTML)은 `no-cache` 로 매번 서버에 확인(v3.4, GitHub Pages의 10분 저장 때문). 캐시 이름 `clinic-ja-v1`. 같은 주소(`mattkim91.github.io`)의 다른 앱 캐시를 지우지 않도록 `clinic-ja-` 로 시작하는 옛 캐시만 지움(v2.9). 새 화면을 받으면 옛 버전의 `assets/` 파일을 지움(v3.2, `tidy`).
 - `public/icons/`, `public/silence.mp4`(화면 켜 두기용 무음 영상).
 - `vendor/kuromoji-dict/`: 일본어 사전(약 18MB, gz). `vite.config.ts` 의 플러그인이 빌드 때 `dist/kuromoji-dict/` 로 복사하고 개발 서버에서도 제공합니다.
-- `tests/`: 단위 테스트(106개). 배포 워크플로가 빌드 전에 실행하고, 실패하면 배포하지 않음(v3.2).
+- `tests/`: 단위 테스트(111개). `travel.test.ts` 는 여행 통역으로 실행됨. 배포 워크플로가 빌드 전에 실행하고, 실패하면 배포하지 않음(v3.2).
 - `README.md`: 영어로 된 초기 설명(일부 내용은 v1 시절 기준).
 
 ## 4. 실행·테스트·빌드·배포

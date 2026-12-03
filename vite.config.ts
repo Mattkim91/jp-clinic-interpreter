@@ -96,5 +96,9 @@ export default defineConfig({
   },
   server: { host: "0.0.0.0", port: 41723, strictPort: true },
   preview: { host: "0.0.0.0", port: 41723, strictPort: true },
-  build: { target: "es2020" },
+  build: {
+    target: "es2020",
+    // 치료 통역 at the root, 여행 통역 at travel/: one build, one site.
+    rollupOptions: { input: { main: path.join(root, "index.html"), travel: path.join(root, "travel/index.html") } },
+  },
 });

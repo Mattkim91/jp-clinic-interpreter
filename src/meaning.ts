@@ -20,12 +20,13 @@ function negation(text: string, lang: TextLang): { yes: boolean | null; soft: bo
       /(^|\s)(안|못)\s+[가-힣]/.test(t) ||
       /(^|\s)(안아프|안아픈|안돼|안되|안됩|안들어|못하|못해|못합|못했)/.test(t) ||
       /없|아니(에요|예요|요|다|고|라|면)|아닙|금지|금물/.test(t);
-    if (/문제\s*없|상관\s*없|괜찮/.test(t)) return { yes: null, soft: true };
+    // 괜찮다, and 안 좋다 / 잘 안 되다 said as one word (悪い, not "not good"), do not tell.
+    if (/문제\s*없|상관\s*없|괜찮|안\s*좋|별로/.test(t)) return { yes: null, soft: true };
     return { yes, soft: /건강한|성한/.test(t) };
   }
   if (lang === "ja") {
-    if (/問題(は)?(ない|ありません)|構いません|かまいません|大丈夫/.test(text)) return { yes: null, soft: true };
-    const t = text.replace(/すみません|かもしれません|かもしれない|(なければ|なくては|なきゃ|ないと)(なりません|ならない|いけません|いけない|だめ)?|少ない|危ない|きたない|もったいない|だけでなく|まもなく|間もなく|しょうがない/g, "");
+    if (/問題(は)?(ない|ありません)|構いません|かまいません|大丈夫|申し訳(ありません|ございません|ない)|よくない|良くない|あまり/.test(text)) return { yes: null, soft: true };
+    const t = text.replace(/すみません|かもしれません|かもしれない|(なければ|なくては|なきゃ|ないと)(なりません|ならない|いけません|いけない|だめ)?|少ない|危ない|きたない|もったいない|だけでなく|まもなく|間もなく|しょうがない|なくし|無くし|なくなり|なくなっ|亡くな/g, "");
     return { yes: /ない|なかっ|なく|ません|ずに|ないで|なし|無し|不要|禁止|だめ|ダメ|無理|いいえ|違い/.test(t), soft: /健康な|健側|良い方|いい方/.test(t) };
   }
   if (lang === "en") {

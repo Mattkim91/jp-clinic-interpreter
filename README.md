@@ -5,6 +5,7 @@
 - 사이트: https://mattkim91.github.io/jp-clinic-interpreter/
 - 서버와 계정이 없는 정적 사이트입니다. 번역은 Gemini(각자 폰에 넣은 키) 또는 키 없는 Google 번역을 씁니다.
 - 자세한 설명, 파일 지도, 바꾸면 안 되는 값, 버전 기록은 [HANDOFF.md](./HANDOFF.md)에 있습니다.
+- **여행 통역(일본판)**: 같은 코드로 만든 여행용 앱. https://mattkim91.github.io/jp-clinic-interpreter/travel/
 
 ## 기능
 
